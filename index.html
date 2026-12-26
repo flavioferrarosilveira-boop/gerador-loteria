@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador de loteria</title>
+<meta name="claude:search" content="Gerador e conferidor de jogos da Mega-Sena, Lotofácil e Dia de Sorte com todos os concursos já sorteados. Gera jogos que poucas pessoas fazem, guarda e confere os seus jogos, mostra resultados e frequências, calcula custo e chance e testa estratégias nos sorteios reais.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1211);--ink:light-dark(#121614,#eef2ef);--mut:light-dark(#5b645f,#a3aea8);--line:light-dark(#dfe4e1,#2b3430);--card:light-dark(#f4f6f5,#181d1b);--ac:#157a50;--tx:light-dark(var(--ac),color-mix(in srgb,var(--ac) 50%,#fff))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}h2{font-size:clamp(25px,5vw,34px);font-weight:800}h3{font-size:19px;margin-top:30px}
+p{margin:.4em 0 .9em;max-width:70ch}.mut{color:var(--mut)}.sm{font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px}
+button{background:var(--card);padding:0 16px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
+select,input,textarea{background:var(--bg);padding:0 10px;width:100%}textarea{padding:10px;min-height:84px}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+:focus-visible{outline:3px solid var(--tx);outline-offset:2px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:end;margin:14px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:600;line-height:1.2;vertical-align:bottom}
+.tks{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.tk{background:var(--card);border-radius:14px;padding:14px}
+.balls{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--ac);color:#fff;font-size:15px}
+.b.off{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.b.mes{width:auto;border-radius:18px;padding:0 12px;background:transparent;color:var(--tx);box-shadow:inset 0 0 0 2px var(--tx)}
+.b.mes.off{color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--mut)}.meta b{color:var(--ink)}
+.box{background:var(--card);border-radius:14px;padding:14px 16px;margin:16px 0}.box p:last-child{margin-bottom:0}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:14px 0}
+.kpi{background:var(--card);border-radius:14px;padding:12px 14px}.kpi b{display:block;font-size:22px;line-height:1.15;font-weight:800}.kpi span{font-size:14px;color:var(--mut)}
+.ln{background:none;border:0;padding:0 4px;color:var(--tx);text-decoration:underline;font-size:14px}
+header{background:var(--ac);color:#fff}header .wrap{padding-top:22px;padding-bottom:16px}
+header h1{font-size:clamp(29px,7vw,44px);font-weight:800}header p{margin:0;font-size:15px}
+.seg{display:flex;gap:6px;margin:0 0 14px}.seg button{flex:1;max-width:180px;padding:0 6px;background:#ffffff22;color:#fff;border-color:#ffffff66}.seg button[aria-pressed=true]{background:#fff;color:var(--ac)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:12px 10px;min-height:46px;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent}nav a[aria-current]{color:var(--ink);border-color:var(--tx)}
+main{padding:26px 0 50px}
+.freq{display:flex;align-items:flex-end;gap:2px;height:170px;margin:14px 0 4px;position:relative}.freq i{flex:1;background:var(--ac);border-radius:2px 2px 0 0;min-height:2px}
+.freq u{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.6}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.grid{display:grid;gap:5px;max-width:480px;margin:12px 0}.grid button{padding:0;border-radius:50%;aspect-ratio:1;min-height:0}.grid button[aria-pressed=true]{background:var(--ac);color:#fff}
+.cmp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px;max-width:640px}.cmp div{height:22px;border-radius:5px;background:var(--ac)}
+details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color:var(--mut)}a{color:var(--tx)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>Gerador de loteria</h1>
+ <div class="seg" id="games"></div>
+ <p id="status">Carregando os concursos…</p>
+</div></header>
+<nav aria-label="Seções"><div class="wrap" id="nav">
+ <a href="#gerar">Gerar</a><a href="#meus">Meus jogos</a><a href="#resultados">Resultados</a><a href="#custo">Custo e chance</a><a href="#desdobrar">Desdobrar</a><a href="#teste">Teste real</a>
+</div></nav>
+<main class="wrap">
+
+<section id="v-gerar">
+ <h2>Gerar jogos</h2>
+ <div class="form">
+  <label>Jogos<select id="qtd"></select></label>
+  <label>Dezenas por jogo<select id="dez"></select></label>
+  <label>Modo<select id="modo"><option value="excl">Menos divididos</option><option value="puro">Aleatório puro</option></select></label>
+  <label>Sempre incluir<input id="fixos" inputmode="numeric" placeholder="ex.: 7 23"></label>
+  <label>Nunca incluir<input id="excluir" inputmode="numeric" placeholder="ex.: 13 5"></label>
+ </div>
+ <div class="row"><button class="pri" id="btnGerar">Gerar</button><button id="btnSalvar">Guardar todos</button><button id="btnCopiar">Copiar</button></div>
+ <p id="resumo"></p>
+ <div class="tks" id="tks"></div>
+ <h3>Por que “menos divididos”</h3>
+ <p id="provaTxt"></p>
+ <div class="cmp" id="prova"></div>
+ <p class="sm mut" id="provaNota" style="margin-top:12px"></p>
+</section>
+
+<section id="v-meus" hidden>
+ <h2>Meus jogos</h2>
+ <p class="mut">Guardados neste aparelho. Cada jogo é conferido a partir do concurso seguinte ao dia em que você guardou.</p>
+ <div class="kpis" id="mKpi"></div>
+ <div class="tks" id="mLista"></div>
+ <h3>Adicionar jogos que você já fez</h3>
+ <label>Um jogo por linha<textarea id="mTxt" placeholder="07 12 25 38 44 59"></textarea></label>
+ <div class="form"><label>Conferir a partir do concurso<input id="mDe" type="number" min="1"></label><label>Até o concurso (teimosinha)<input id="mAte" type="number" min="1"></label><button class="pri" id="mAdd">Adicionar</button></div>
+ <p id="mMsg" role="status"></p>
+ <button class="ln" id="mCopiar">Copiar todos como texto</button>
+</section>
+
+<section id="v-resultados" hidden>
+ <h2>Resultados</h2>
+ <div id="rProx"></div>
+ <div class="form"><label>Ver o concurso<input id="rN" type="number" min="1"></label></div>
+ <div class="tks" id="rLista"></div>
+ <h3>Quantas vezes cada dezena saiu</h3>
+ <label style="max-width:240px">Período<select id="rPer"><option value="0">Todos os concursos</option><option value="500">Últimos 500</option><option value="100">Últimos 100</option></select></label>
+ <div class="freq" id="rFreq"></div><div class="ax" id="rAx"></div>
+ <p id="rTxt"></p>
+ <div class="scroll"><table id="rTab"></table></div>
+</section>
+
+<section id="v-custo" hidden>
+ <h2>Custo e chance</h2>
+ <h3 style="margin-top:0">Com o seu orçamento</h3>
+ <div class="form"><label>Quanto gastar por concurso (R$)<input id="oV" type="number" min="1" value="42"></label></div>
+ <div class="scroll"><table id="oTab"></table></div><p class="sm" id="oTxt"></p>
+ <h3>Quanto vou gastar no período</h3>
+ <div class="form">
+  <label>Jogos por concurso<input id="fJ" type="number" min="1" value="1"></label><label>Dezenas por jogo<select id="fD"></select></label>
+  <label>Concursos por semana<input id="fF" type="number" min="1" max="7"></label><label>Meses<input id="fM" type="number" min="1" value="12"></label>
+  <label>Rendimento (% ao mês)<input id="fR" type="number" min="0" step="0.05" value="0.9"></label></div>
+ <div class="kpis" id="fOut"></div>
+ <h3>O prêmio de agora compensa?</h3>
+ <p class="mut sm">Valor esperado de uma aposta simples: a média que voltaria se você pudesse repetir o mesmo concurso milhões de vezes.</p>
+ <div class="form"><label>Prêmio principal (R$ milhões)<input id="eP" type="number" min="0" step="0.1"></label><label>Apostas no concurso (milhões)<input id="eA" type="number" min="0" step="1"></label></div>
+ <div class="kpis" id="eOut"></div><p class="sm mut" id="eTxt"></p>
+ <h3>Preço e chance por quantidade de dezenas</h3>
+ <div class="scroll"><table id="tCusto"></table></div><p class="sm" id="tNota"></p>
+ <h3>Chance de cada faixa</h3>
+ <label style="max-width:260px">Dezenas marcadas<select id="pDez"></select></label>
+ <div class="scroll"><table id="tProb"></table></div>
+</section>
+
+<section id="v-desdobrar" hidden>
+ <h2>Desdobramento com garantia</h2>
+ <p>Escolha um grupo de dezenas. O programa monta poucos jogos com uma garantia: se saírem tantas dezenas do seu grupo, pelo menos um jogo acerta tantas.</p>
+ <p class="sm mut" id="dInfo"></p><div class="grid" id="dGrid"></div>
+ <div class="form"><label>Se saírem do grupo<select id="dP"></select></label><label>Garantir acertos<select id="dT"></select></label></div>
+ <div class="row"><button class="pri" id="dGo">Montar</button><button id="dRand">Grupo aleatório</button><button id="dLimpar">Limpar</button><button id="dSalvar" hidden>Guardar todos</button></div>
+ <p id="dRes" role="status"></p><div class="tks" id="dTks"></div>
+</section>
+
+<section id="v-teste" hidden>
+ <h2>As técnicas famosas nos sorteios reais</h2>
+ <p>Cada estratégia aposta um jogo em todos os concursos já realizados, usando só o que se sabia antes de cada sorteio.</p>
+ <div class="form"><label>Sorteios<select id="lF"><option value="real">Todos os concursos reais</option><option value="100000">100 mil simulados</option></select></label><button class="pri" id="lGo">Rodar de novo</button></div>
+ <div class="scroll"><table id="lTab"></table></div><p id="lNota"></p>
+ <h3>Perguntas honestas</h3>
+ <details><summary>Dá para prever o próximo sorteio?</summary><p>Não. Todas as combinações têm a mesma chance e um sorteio não influencia o seguinte. Dezena atrasada não está “devendo”.</p></details>
+ <details><summary>Então o que o programa melhora?</summary><p>O tamanho do prêmio quando você acerta. Nas faixas que dividem um valor fixo entre os ganhadores, acertar com um jogo que pouca gente fez paga mais.</p></details>
+ <details><summary>Dá para ter lucro?</summary><p>Em média, não. Menos da metade do que se arrecada volta como prêmio. Trate como diversão, com um valor fixo por mês. Se o jogo estiver pesando, o CVV atende de graça no 188 e os grupos de Jogadores Anônimos no site jogadoresanonimos.com.br.</p></details>
+</section>
+</main>
+<footer><div class="wrap">
+ <p id="fonte"></p>
+ <p>Programa independente, sem ligação com a Caixa. Confira sempre o bilhete no site ou aplicativo oficial. Proibido para menores de 18 anos.</p>
+</div></footer>
+<script src="app.js"></script>
+</body>
+</html>
