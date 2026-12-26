@@ -6,7 +6,7 @@ const G={
 };
 const PRECO_DESDE='2025-07-10';
 const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-let g=G.mega,last=[],D={},POP={},desd=[];
+let g=G.mega,last=[],D={},POP={},desd=[],MO={},LIG=new Set(['pop','cob']);
 const $=id=>document.getElementById(id);
 const fmt=(x,d=0)=>x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
 const brl=x=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:x>=1e5?0:2,minimumFractionDigits:x>=1e5?0:2});
@@ -72,7 +72,7 @@ function setGame(id){
  for(const i of ['dez','fD','pDez'])$(i).innerHTML=h;
  $('fF').value=g.semana;$('mDe').value=$('mAte').value=proxN();$('rN').value='';
  $('fixos').value=$('excluir').value='';
- status();gerar();prova();orcamento();plano();custo();prob();evIni();setupDesd();$('lTab').innerHTML='';rota()}
+ status();gerar();prova();orcamento();plano();custo();prob();evIni();setupDesd();$('lTab').innerHTML='';$('tecTxt').textContent='';rota()}
 function status(){const u=ult(),p=D[g.id].proximo;
  const hoje=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
  $('status').textContent=`Último concurso: ${u[0]}, ${dia(u[1])}.`+(p&&p.data>=hoje?` Próximo: ${p.concurso}, ${dia(p.data)}${p.estimado?`, prêmio estimado em ${mi(p.estimado)}`:''}.`:'');
@@ -81,21 +81,46 @@ const mi=v=>v>=1e9?`R$ ${fmt(v/1e9,v%1e9?1:0)} ${v<2e9?'bilhão':'bilhões'}`:`R
 
 // ---------- gerar
 const lista=s=>[...new Set((s.match(/\d+/g)||[]).map(Number).filter(x=>x>=1&&x<=g.N))];
+const TD=Object.fromEntries(Object.values(TECNICAS).flat().map(t=>[t[0],t]));
+$('tec').innerHTML=[['valor','Aumentam o prêmio ou evitam desperdício'],['hist','Leem o histórico'],['forma','Formato do jogo']].map(([c,n])=>`<div class="tec"><span>${n}</span><div>${TECNICAS[c].map(t=>`<button data-t="${t[0]}" aria-pressed="false">${t[1]}</button>`).join('')}</div></div>`).join('')+'<div class="row"><button class="ln" data-p="todas">Ligar todas</button><button class="ln" data-p="padrao">Recomendadas</button><button class="ln" data-p="nada">Nenhuma, aleatório puro</button></div>';
+function pintaTec(){for(const b of $('tec').querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',LIG.has(b.dataset.t));store.set('lot-tec',[...LIG])}
+$('tec').onclick=e=>{const b=e.target.closest('button');if(!b||!POP.mega)return;const t=b.dataset.t,p=b.dataset.p;
+ if(t){LIG.has(t)?LIG.delete(t):LIG.add(t);let x=`<b>${TD[t][1]}.</b> ${TD[t][2]}`;
+  if(HIST.includes(t)){const m=motor(),u=placar(m.T[t],m.n);x+=` Nos ${fmt(m.n)} concursos testados fez ${fmt(u.m,2)} acertos por jogo; ao acaso seriam ${fmt(g.k*g.k/g.N,2)}.`}
+  $('tecTxt').innerHTML=x}
+ else{LIG=new Set(p=='nada'?[]:p=='padrao'?['pop','cob']:Object.keys(TD).filter(x=>x!='fria'));$('tecTxt').textContent=p=='todas'?'Todas ligadas, menos Frias, que anularia Quentes.':''}
+ pintaTec();gerar()};
+// percorre toda a história uma vez por loteria; serve ao gerador e ao placar
+function roda(ds,N,k){const M=new Motor(N,k),T={};for(const t of HIST)T[t]=new Float64Array(k+1);let n=0;for(const d of ds){const r=M.passo(d);if(r){n++;for(const t in r)T[t][r[t]]++}}return{M,T,n}}
+function motor(){const u=ult()[0];if(MO[g.id]?.u!=u)MO[g.id]={u,...roda(draws().map(c=>c[2]),g.N,g.k)};return MO[g.id]}
+function placar(t,n){const mu=g.k*g.k/g.N,dp=Math.sqrt(mu*(1-g.k/g.N)*(g.N-g.k)/(g.N-1)/n),low=g.fx.at(-1)[0];let m=0,c=0;for(let h=0;h<=g.k;h++){m+=h*t[h];if(h>=low)c+=t[h]}m/=n;return{m,c,z:(m-mu)/dp}}
+// perfil típico: faixas centrais de 80% de sorteios uniformes, por tamanho de jogo
+const PF={};
+const forma=(t,u)=>{let s=0,e=0,a=0;for(let i=0;i<t.length;i++){s+=t[i];if(t[i]%2==0)e++;if(i&&t[i]==t[i-1]+1)a++}return[s,e,a,inter(t,u)]};
+function perfil(n){const K=g.id+n;if(!PF[K]){const u=pick(g.N,g.k,rapido),A=Array.from({length:4000},()=>forma(pick(g.N,n,rapido),u));PF[K]=[0,1,2,3].map(i=>{const v=A.map(a=>a[i]).sort((a,b)=>a-b);return[v[400],v[3599]]})}return PF[K]}
+function avaliador(n,L){const hs=HIST.filter(t=>L.has(t)),S=hs.length?motor().M.notas():null,u=ult()[2],pf=L.has('perfil')?perfil(n):null,w=S&&Array.from({length:g.N},(_,i)=>hs.reduce((a,t)=>a+S[t][i],0)/Math.sqrt(hs.length));
+ return t=>{let e=0;if(L.has('pop'))e+=pop(t);if(w){let s=0;for(const x of t)s+=w[x-1];e-=.3*s/Math.sqrt(n)}if(pf){const f=forma(t,u);for(let i=0;i<4;i++)if(f[i]<pf[i][0]||f[i]>pf[i][1])e+=5}return e}}
+const sobra=(a,b,E)=>{const d=Math.max(0,inter(a,b)-E);return .12*d*d};
 function gerar(){
  const q=+$('qtd').value,n=+$('dez').value,fix=lista($('fixos').value),exc=lista($('excluir').value).filter(x=>!fix.includes(x));
  if(fix.length>=n){$('resumo').textContent=`Você fixou ${fix.length} dezenas. O máximo é ${n-1} num jogo de ${n}.`;return}
  if(g.N-exc.length<n){$('resumo').textContent='Você excluiu dezenas demais para montar o jogo.';return}
- const out=[],vistos=new Set(),E=n*n/g.N;
+ const L=LIG,nota=avaliador(n,L),guia=L.has('pop')||L.has('perfil')||HIST.some(t=>L.has(t)),cob=L.has('cob')||L.has('otim'),E=n*n/g.N,out=[],vistos=new Set();
  for(let i=0;i<q;i++){let best=null,bs=1e9;
-  for(let k=0;k<($('modo').value=='excl'?400:20);k++){const t=pick(g.N,n,rint,fix,exc),key=t.join();if(vistos.has(key))continue;
-   const v=pop(t);if($('modo').value=='puro'){best={t,v};break}
-   let mo=0;for(const o of out)mo=Math.max(mo,inter(t,o.t));
-   const s=v+.12*Math.max(0,mo-E);if(s<bs){bs=s;best={t,v}}}
-  if(!best)break;vistos.add(best.t.join());best.mes=g.mes?rint(12):null;out.push(best)}
- last=out;const cs=C(n,g.k)*out.length;
- $('resumo').innerHTML=`<b>${brl(cs*g.preco)}</b> por ${pl(out.length,'jogo','jogos')}. Chance de ${g.fx[0][1].toLowerCase()}: <b>${um(cs/C(g.N,g.k))}</b>, igual nos dois modos.${out.length<q?' Não há mais combinações diferentes com essas escolhas.':''}`;
- $('tks').innerHTML=out.map(o=>`<div class="tk">${balls(o.t,o.mes)}<div class="meta"><span>${popTxt(o.v)}</span></div></div>`).join('')}
-$('btnGerar').onclick=gerar;for(const i of ['qtd','dez','modo'])$(i).onchange=gerar;
+  for(let k=0;k<(guia||cob?400:30);k++){const t=pick(g.N,n,rint,fix,exc),key=t.join();if(vistos.has(key))continue;
+   let s=nota(t);if(cob)for(const o of out)s+=sobra(t,o.t,E);
+   if(s<bs){bs=s;best={t}}if(!guia&&!cob)break}
+  if(!best)break;vistos.add(best.t.join());out.push(best)}
+ if(L.has('otim')&&out.length)recoze(out,nota,E,fix,exc);
+ for(const o of out){o.v=pop(o.t);o.mes=g.mes?rint(12):null}
+ last=out;const cs=C(n,g.k)*out.length,u=ult()[2];
+ $('resumo').innerHTML=`<b>${brl(cs*g.preco)}</b> por ${pl(out.length,'jogo','jogos')}. Chance de ${g.fx[0][1].toLowerCase()}: <b>${um(cs/C(g.N,g.k))}</b>, igual com qualquer técnica.${out.length<q?' Não há mais combinações diferentes com essas escolhas.':''}`;
+ $('tks').innerHTML=out.map(o=>{const f=forma(o.t,u);return `<div class="tk">${balls(o.t,o.mes)}<div class="meta"><span>${popTxt(o.v)}</span><span>Soma ${f[0]}</span><span>${pl(f[1],'par','pares')}</span><span>${pl(f[3],'repetida','repetidas')} do último</span></div></div>`}).join('')}
+function recoze(out,nota,E,fix,exc){const P=5000*Math.min(4,Math.ceil(out.length/3)),liv=[];for(let i=1;i<=g.N;i++)if(!fix.includes(i)&&!exc.includes(i))liv.push(i);if(liv.length<=out[0].t.length-fix.length)return;
+ const N=out.map(o=>nota(o.t)),custo=(t,i)=>{let s=0;out.forEach((o,j)=>{if(j!=i)s+=inter(t,o.t)==t.length?50:sobra(t,o.t,E)});return s};
+ for(let p=0;p<P;p++){const T=.15*(1-p/P)+1e-4,i=rapido(out.length),t=out[i].t,sai=t.filter(x=>!fix.includes(x))[rapido(t.length-fix.length)];let en;do en=liv[rapido(liv.length)];while(t.includes(en));
+  const y=t.map(x=>x==sai?en:x).sort((a,b)=>a-b),ny=nota(y),d=ny+custo(y,i)-N[i]-custo(t,i);if(d<0||Math.random()<Math.exp(-d/T)){out[i].t=y;N[i]=ny}}}
+$('btnGerar').onclick=gerar;for(const i of ['qtd','dez'])$(i).onchange=gerar;
 const linha=(t,m)=>t.map(pad).join(' ')+(m!=null?' '+MES[m]:'');
 async function copiar(txt,b){const a=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copiado'}catch(e){b.textContent='Não foi possível copiar'}setTimeout(()=>b.textContent=a,1600)}
 $('btnCopiar').onclick=e=>copiar(g.nome+'\n'+last.map(o=>linha(o.t,o.mes)).join('\n'),e.target);
@@ -202,21 +227,17 @@ $('dGo').onclick=()=>{const po=[...dSel].sort((a,b)=>a-b),v=po.length,p=+$('dP')
 $('dSalvar').onclick=e=>guardar(desd,e.target);
 
 // ---------- teste com sorteios reais
-const EST=[['excl','Menos divididos'],['puro','Aleatório puro'],['hist','Mais sorteadas da história'],['quentes','Quentes, últimos 100'],['frias','Frias, últimos 100'],['atraso','Dezenas atrasadas'],['repete','Repetir o último'],['fixo','Sempre o mesmo jogo']];
-let rodada=0;
-function teste(){const id=++rodada,jogo=g,N=g.N,k=g.k,real=$('lF').value=='real',tot=real?draws().length:+$('lF').value,ds=real?draws():null,W=50,JAN=100;
- const f=new Int32Array(N+1),tt=new Int32Array(N+1),at=new Int32Array(N+1),his=[],S={};for(const [s] of EST)S[s]=new Float64Array(k+1);
- const nums=Array.from({length:N},(_,i)=>i+1),fixo=pick(N,k),topo=fn=>nums.map(n=>[fn(n)+Math.random()*.5,n]).sort((a,b)=>b[0]-a[0]).slice(0,k).map(x=>x[1]);
- let i=0,n=0;$('lGo').disabled=true;$('lNota').textContent='Calculando…';
- (function bloco(){if(id!=rodada||jogo!=g){$('lGo').disabled=false;return}
-  for(const fim=Math.min(tot,i+3000);i<fim;i++){const d=real?ds[i][2]:pick(N,k,rapido);
-   if(i>=W){n++;const m=new Set(d),e=t=>{let h=0;for(const x of t)if(m.has(x))h++;return h};let b=null,bs=9;for(let q=0;q<10;q++){const t=pick(N,k,rapido),v=pop(t);if(v<bs){bs=v;b=t}}
-    S.excl[e(b)]++;S.puro[e(pick(N,k,rapido))]++;S.hist[e(topo(x=>tt[x]))]++;S.quentes[e(topo(x=>f[x]))]++;S.frias[e(topo(x=>-f[x]))]++;S.atraso[e(topo(x=>-at[x]))]++;S.repete[e(his.at(-1))]++;S.fixo[e(fixo)]++}
-   for(const x of d){f[x]++;tt[x]++;at[x]=i+1}his.push(d);if(his.length>JAN)for(const x of his.shift())f[x]--}
-  if(i<tot)return setTimeout(bloco,0);
-  const mu=k*k/N,dp=Math.sqrt(mu*(1-k/N)*(N-k)/(N-1)/n),low=g.fx.at(-1);let fora=0;
-  $('lTab').innerHTML=`<tr><th>Estratégia</th><th>Média de acertos</th><th>Vezes com ${low[1].toLowerCase()} ou mais</th><th>Dentro do acaso?</th></tr>`+EST.map(([s,nm])=>{const t=S[s];let m=0,c=0;for(let h=0;h<=k;h++){m+=h*t[h];if(h>=low[0])c+=t[h]}m/=n;const z=(m-mu)/dp;if(Math.abs(z)>2.7)fora++;return `<tr><td>${nm}</td><td>${fmt(m,3)}</td><td>${fmt(c)}</td><td>${Math.abs(z)<=2.7?'Sim':'Não'}</td></tr>`}).join('')+`<tr><td><b>Esperado pela matemática</b></td><td><b>${fmt(mu,3)}</b></td><td><b>${fmt(pmin(k)*n,1)}</b></td><td></td></tr>`;
-  $('lNota').textContent=`${fmt(n)} sorteios. ${fora?`${pl(fora,'estratégia fugiu','estratégias fugiram')} da faixa do acaso nesta rodada. Com oito testes isso acontece de vez em quando; rode de novo ou use os simulados para ver se persiste.`:'Nenhuma estratégia acertou mais do que o acaso explica.'}`;$('lGo').disabled=false})()}
+function viciada(){const a=[];for(let j=1;j<=g.N;j++)a.push([Math.log(Math.random())/(j<=5?1.4:1),j]);return a.sort((x,y)=>y[0]-x[0]).slice(0,g.k).map(x=>x[1]).sort((x,y)=>x-y)}
+function teste(){const f=$('lF').value;$('lGo').disabled=true;$('lNota').textContent='Calculando…';
+ setTimeout(()=>{const {N,k}=g,ds=f=='real'?draws().map(c=>c[2]):Array.from({length:f=='sim'?20000:3000},()=>f=='sim'?pick(N,k,rapido):viciada()),r=f=='real'?motor():roda(ds,N,k),n=r.n,X={pop:0,perfil:0,puro:0,repete:0};
+  for(const x in X)X[x]=new Float64Array(k+1);const pf=perfil(k),i0=ds.length-n;
+  for(let i=i0;i<ds.length;i++){const d=ds[i],u=ds[i-1],m=new Set(d),e=t=>{let h=0;for(const x of t)if(m.has(x))h++;return h};
+   let b,bs=9,t;for(let q=0;q<10;q++){t=pick(N,k,rapido);const v=pop(t);if(v<bs){bs=v;b=t}}X.pop[e(b)]++;X.puro[e(t)]++;X.repete[e(u)]++;
+   for(let q=0;q<60;q++){t=pick(N,k,rapido);if(forma(t,u).every((v,j)=>v>=pf[j][0]&&v<=pf[j][1]))break}X.perfil[e(t)]++}
+  const L=[...HIST.map(t=>[TD[t][1],r.T[t]]),[TD.perfil[1],X.perfil],[TD.pop[1],X.pop],['Repetir o último',X.repete],['Aleatório puro',X.puro]].map(([a,t])=>[a,placar(t,n)]).sort((a,b)=>b[1].m-a[1].m),mu=k*k/N,low=g.fx.at(-1),ac=L.filter(x=>x[1].z>2.9),ab=L.filter(x=>x[1].z<-2.9);
+  $('lTab').innerHTML=`<tr><th>Técnica</th><th>Média de acertos</th><th>Vezes com ${low[1].toLowerCase()} ou mais</th><th>Acima do acaso?</th></tr>`+L.map(([a,p])=>`<tr><td>${a}</td><td>${fmt(p.m,3)}</td><td>${fmt(p.c)}</td><td>${p.z>2.9?'<b>Sim</b>':'Não'}</td></tr>`).join('')+`<tr><td><b>Esperado ao acaso</b></td><td><b>${fmt(mu,3)}</b></td><td><b>${fmt(pmin(k)*n,1)}</b></td><td></td></tr>`;
+  $('lNota').textContent=`${fmt(n)} sorteios, com ${L.length} técnicas. `+(f=='vic'?`Aqui as dezenas 01 a 05 têm 40% mais peso na urna, de propósito. ${ac.length?`${pl(ac.length,'técnica percebeu','técnicas perceberam')} o vício, então o método funciona quando existe algo para achar.`:'Nesta rodada nenhuma percebeu o vício.'} Compare com os concursos reais.`:ac.length?`Passou da margem do acaso: ${ac.map(x=>x[0]).join(', ')}. Com tantas técnicas testadas, isso pode ser sorte; só vale se continuar nos próximos concursos.`:'Nenhuma técnica passou da margem do acaso. A ordem da lista é, em grande parte, sorte.');
+  $('lGo').disabled=false},30)}
 $('lGo').onclick=teste;$('lF').onchange=teste;
 
 // ---------- concurso mais novo direto da internet, se a base ainda não tiver
@@ -233,6 +254,6 @@ async function aoVivo(){if(!/github\.io$/.test(location.hostname))return;
 rota();
 Promise.all(['popularidade','mega','loto','dia'].map(f=>fetch(`data/${f}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(f);return r.json()}))).then(([p,a,b,c])=>{
  const nm={mega:'megasena',loto:'lotofacil',dia:'diadesorte'};for(const i in nm)POP[i]=p[nm[i]];D={mega:a,loto:b,dia:c};
- const s=store.get('lot-jogo','mega');setGame(G[s]?s:'mega');aoVivo();
+ const s=store.get('lot-jogo','mega');LIG=new Set(store.get('lot-tec',['pop','cob']).filter(t=>TD[t]));pintaTec();setGame(G[s]?s:'mega');aoVivo();
 }).catch(e=>{console.error(e);$('status').textContent='Não consegui carregar os concursos. Verifique a internet e recarregue a página.'});
 }

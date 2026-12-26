@@ -6,6 +6,9 @@ on:
     - cron: '37 10 * * *'   # 7h37
     - cron: '23 15 * * *'   # 12h23, depois do sorteio de domingo às 11h
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['robo/**', '.github/workflows/atualizar.yml']
 permissions:
   contents: write
 concurrency: atualizar

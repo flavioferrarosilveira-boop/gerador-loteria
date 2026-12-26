@@ -46,6 +46,7 @@ main{padding:26px 0 50px}
 .freq{display:flex;align-items:flex-end;gap:2px;height:170px;margin:14px 0 4px;position:relative}.freq i{flex:1;background:var(--ac);border-radius:2px 2px 0 0;min-height:2px}
 .freq u{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);opacity:.6}
 .ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.tec{margin:10px 0 0}.tec>span{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:6px}.tec div{display:flex;flex-wrap:wrap;gap:6px}.tec button{padding:0 12px;font-size:15px;background:transparent}.tec button[aria-pressed=true]{background:var(--ac);color:#fff;border-color:var(--ac)}
 .grid{display:grid;gap:5px;max-width:480px;margin:12px 0}.grid button{padding:0;border-radius:50%;aspect-ratio:1;min-height:0}.grid button[aria-pressed=true]{background:var(--ac);color:#fff}
 .cmp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px;max-width:640px}.cmp div{height:22px;border-radius:5px;background:var(--ac)}
 details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
@@ -69,10 +70,13 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color
  <div class="form">
   <label>Jogos<select id="qtd"></select></label>
   <label>Dezenas por jogo<select id="dez"></select></label>
-  <label>Modo<select id="modo"><option value="excl">Menos divididos</option><option value="puro">Aleatório puro</option></select></label>
   <label>Sempre incluir<input id="fixos" inputmode="numeric" placeholder="ex.: 7 23"></label>
   <label>Nunca incluir<input id="excluir" inputmode="numeric" placeholder="ex.: 13 5"></label>
  </div>
+ <h3 style="margin-top:20px">Técnicas</h3>
+ <p class="sm mut" style="margin:0">Ligue quantas quiser. As que leem o histórico dividem o peso entre si.</p>
+ <div id="tec"></div>
+ <p class="sm" id="tecTxt" role="status"></p>
  <div class="row"><button class="pri" id="btnGerar">Gerar</button><button id="btnSalvar">Guardar todos</button><button id="btnCopiar">Copiar</button></div>
  <p id="resumo"></p>
  <div class="tks" id="tks"></div>
@@ -138,9 +142,9 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color
 </section>
 
 <section id="v-teste" hidden>
- <h2>As técnicas famosas nos sorteios reais</h2>
- <p>Cada estratégia aposta um jogo em todos os concursos já realizados, usando só o que se sabia antes de cada sorteio.</p>
- <div class="form"><label>Sorteios<select id="lF"><option value="real">Todos os concursos reais</option><option value="100000">100 mil simulados</option></select></label><button class="pri" id="lGo">Rodar de novo</button></div>
+ <h2>As técnicas nos sorteios reais</h2>
+ <p>Cada técnica aposta um jogo por concurso, usando só o que se sabia antes de cada sorteio.</p>
+ <div class="form"><label>Sorteios<select id="lF"><option value="real">Todos os concursos reais</option><option value="sim">20 mil sorteios simulados</option><option value="vic">Urna viciada, para comparar</option></select></label><button class="pri" id="lGo">Rodar de novo</button></div>
  <div class="scroll"><table id="lTab"></table></div><p id="lNota"></p>
  <h3>Perguntas honestas</h3>
  <details><summary>Dá para prever o próximo sorteio?</summary><p>Não. Todas as combinações têm a mesma chance e um sorteio não influencia o seguinte. Dezena atrasada não está “devendo”.</p></details>
@@ -152,6 +156,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;font-size:14px;color
  <p id="fonte"></p>
  <p>Programa independente, sem ligação com a Caixa. Confira sempre o bilhete no site ou aplicativo oficial. Proibido para menores de 18 anos.</p>
 </div></footer>
+<script src="tecnicas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

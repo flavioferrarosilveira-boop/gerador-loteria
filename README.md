@@ -12,4 +12,8 @@ O robô tenta a API da Caixa (que costuma recusar os servidores do GitHub), depo
 
 Não aumenta a chance de acertar. `data/popularidade.json` guarda um modelo ajustado ao número de ganhadores de concursos antigos, que estima quanta gente joga combinações parecidas. Foi testado nos 30% de concursos mais recentes, que ficaram fora do ajuste. A penalidade para sequências inteiras (como 1-2-3-4-5-6) é uma suposição, não vem do modelo.
 
+## Técnicas
+
+`tecnicas.js` percorre os concursos em ordem e treina cada técnica só com o passado: frequência bayesiana, média móvel exponencial, atraso, cadeia de Markov, rede de pares, autocorrelação, regressão logística e um comitê adaptativo. A aba Teste real mostra quanto cada uma acertou e repete o teste numa urna viciada, para conferir se o método detecta vício quando ele existe.
+
 Programa independente, sem ligação com a Caixa. Proibido para menores de 18 anos.
